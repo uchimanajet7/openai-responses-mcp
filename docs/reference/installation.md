@@ -1,6 +1,6 @@
 
 # インストール手順（ローカル / npm）— `docs/reference/installation.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 本ドキュメントは **openai-responses-mcp** をローカル環境で構築・利用するための**完全な手順**を記載します。  
 **npm 固定**（pnpm/yarn は扱いません）。MCP クライアント（Claude）側の登録は別紙 `client-setup-claude.md` を参照。
@@ -90,7 +90,7 @@ export OPENAI_API_KEY="sk-..."
 ```yaml
 model_profiles:
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
 
@@ -126,13 +126,13 @@ MODEL_ANSWER=gpt-4.1 node build/index.js --show-config 2> effective.json
 期待例（抜粋、`MODEL_ANSWER` を設定した場合）:
 ```json
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "sources": { "ts_defaults": true, "env": ["MODEL_ANSWER"], "cli": [] },
   "effective": { "model_profiles": { "answer": { "model": "gpt-4.1", "reasoning_effort": "medium", "verbosity": "medium" } } }
 }
 ```
 
-この例は利用者が別モデルを指定する場合の確認です。`gpt-4.1` には `reasoning.effort` と `text.verbosity` を送信しません。Astra の対応値とモデル選択は [設定リファレンス](config-reference.md#53-モデルと推論強度の選択) を参照してください。
+この例では `MODEL_ANSWER` で `answer` のモデルを上書きしています。`gpt-4.1` には `reasoning.effort` と `text.verbosity` を送信しません。GPT-6.3 Astra への切り替え方と推論強度の対応値は[設定リファレンス](config-reference.md#53-モデルと推論強度の選択)を参照してください。
 
 ---
 

@@ -1,6 +1,6 @@
 
 # Transports — `docs/reference/transports.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 本ドキュメントは **openai-responses-mcp** が実装するトランスポート仕様を記述します。  
 現行は **stdio** のみ実装。
@@ -58,9 +58,9 @@ Content-Length: 156
 ```
 **送信（例・成功、本文は `answer` に格納）**
 ```http
-Content-Length: 158
+Content-Length: 160
 
-{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"answer\":\"...\",\"used_search\":false,\"citations\":[],\"model\":\"gpt-6-astra\"}"}]}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"answer\":\"...\",\"used_search\":false,\"citations\":[],\"model\":\"gpt-6.3-astra\"}"}]}}
 ```
 
 **送信（例・エラー）**

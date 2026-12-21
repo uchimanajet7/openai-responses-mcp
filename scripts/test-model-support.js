@@ -10,8 +10,16 @@ import { loadConfig } from "../build/config/load.js";
 import { callResponsesWithRetry } from "../build/openai/client.js";
 import { callAnswer } from "../build/tools/answer.js";
 
+const expectedDefaultModel = "gpt-6.3-astra";
+const previousModel = "gpt-6-astra";
+const exampleProfiles = [
+  ["answer", "medium", "medium"],
+  ["answer_detailed", "high", "high"],
+  ["answer_quick", "low", "low"]
+];
+
 assert.deepEqual(REASONING_EFFORTS, ["none", "low", "medium", "high", "xhigh", "max"]);
-assert.equal(defaults.model_profiles.answer.model, "gpt-6-astra");
+assert.equal(defaults.model_profiles.answer.model, expectedDefaultModel);
 assert.equal(defaults.model_profiles.answer.reasoning_effort, "medium");
 assert.equal(defaults.model_profiles.answer.verbosity, "medium");
 
@@ -74,27 +82,32 @@ try {
   }
 
   const defaultConfig = loadConfig({ cli: {}, env: {} }).effective;
-  for (const tool of ["answer", "answer_detailed", "answer_quick"]) {
+  assert.deepEqual(Object.keys(defaultConfig.model_profiles), ["answer"]);
+  for (const [tool] of exampleProfiles) {
     const request = await requestFor(defaultConfig, tool);
-    assert.equal(request.model, "gpt-6-astra");
+    assert.equal(request.model, expectedDefaultModel);
     assert.deepEqual(request.reasoning, { effort: "medium" });
     assert.deepEqual(request.text, { verbosity: "medium" });
   }
 
   const examplePath = fileURLToPath(new URL("../config/config.yaml.example", import.meta.url));
   const example = loadConfig({ cli: { configPath: examplePath }, env: {} }).effective;
-  for (const [tool, effort, verbosity] of [
-    ["answer", "medium", "medium"],
-    ["answer_detailed", "high", "high"],
-    ["answer_quick", "low", "low"]
-  ]) {
+  for (const [tool, effort, verbosity] of exampleProfiles) {
     const request = await requestFor(example, tool);
-    assert.equal(request.model, "gpt-6-astra");
+    assert.equal(request.model, expectedDefaultModel);
     assert.deepEqual(request.reasoning, { effort });
     assert.deepEqual(request.text, { verbosity });
   }
 
-  // Astraの対応値は公式モデル仕様から列挙し、共通の設定許可値とは分ける。
+  // 旧モデルを YAML で明示した場合は、answer を使う全ツールでその指定を維持する。
+  const previousPath = join(fixtureDir, "previous.yaml");
+  writeFileSync(previousPath, `model_profiles:\n  answer:\n    model: ${previousModel}\n`);
+  const previousConfig = loadConfig({ cli: { configPath: previousPath }, env: {} }).effective;
+  for (const [tool] of exampleProfiles) {
+    assert.equal((await requestFor(previousConfig, tool)).model, previousModel);
+  }
+
+  // GPT-6.3 Astra の対応値は公式モデル仕様から列挙し、共通の設定許可値とは分ける。
   for (const effort of ["low", "medium", "high", "xhigh", "max"]) {
     const cfg = loadConfig({ cli: {}, env: { ANSWER_EFFORT: effort } }).effective;
     assert.deepEqual((await requestFor(cfg)).reasoning, { effort });
@@ -110,7 +123,8 @@ try {
 
   // YAMLよりENVが優先され、モデルごとに必要な項目だけが送られることを確認する。
   for (const [model, reasoning, text] of [
-    ["gpt-6-astra", { effort: "medium" }, { verbosity: "medium" }],
+    [expectedDefaultModel, { effort: "medium" }, { verbosity: "medium" }],
+    [previousModel, { effort: "medium" }, { verbosity: "medium" }],
     ["gpt-5.6-sol", { effort: "medium" }, { verbosity: "medium" }],
     ["gpt-5.6-terra", { effort: "medium" }, { verbosity: "medium" }],
     ["gpt-5.6-luna", { effort: "medium" }, { verbosity: "medium" }],
@@ -129,9 +143,13 @@ try {
   assert.equal(nonReasoningRequest.model, "gpt-4.1");
   assert.equal(Object.hasOwn(nonReasoningRequest, "reasoning"), false);
   assert.equal(Object.hasOwn(nonReasoningRequest, "text"), false);
-  const detailedRequest = await requestFor(nonReasoning, "answer_detailed");
-  assert.equal(detailedRequest.model, "gpt-6-astra");
-  assert.deepEqual(detailedRequest.reasoning, { effort: "high" });
+  for (const [tool, effort, verbosity] of exampleProfiles) {
+    if (tool === "answer") continue;
+    const request = await requestFor(nonReasoning, tool);
+    assert.equal(request.model, expectedDefaultModel);
+    assert.deepEqual(request.reasoning, { effort });
+    assert.deepEqual(request.text, { verbosity });
+  }
 
   const noReasoning = loadConfig({ cli: {}, env: { MODEL_ANSWER: "gpt-5.6-sol", ANSWER_EFFORT: "none" } }).effective;
   assert.deepEqual((await requestFor(noReasoning)).reasoning, { effort: "none" });

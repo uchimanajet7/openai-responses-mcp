@@ -1,6 +1,6 @@
 
 # 設定リファレンス — `docs/reference/config-reference.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 本ドキュメントは **openai-responses-mcp** の設定の参照資料です。  
 設定の**優先順位**は **ENV > YAML > TS defaults**（後勝ち、オブジェクトは深いマージ／配列は置換）。
@@ -36,16 +36,16 @@ openai:
 
 # マルチプロファイル設定
 model_profiles:
-  answer:                          # 基準ツール（必須）
-    model: string                  # 例: gpt-6-astra
+  answer:                          # 実効設定で必須。YAML で省略すると既定値を使用
+    model: string                  # 例: gpt-6.3-astra
     reasoning_effort: string       # none|low|medium|high|xhigh|max
     verbosity: string              # low|medium|high
   answer_detailed:                 # 詳細分析（オプション）
-    model: string                  # 例: gpt-6-astra
+    model: string                  # 例: gpt-6.3-astra
     reasoning_effort: string
     verbosity: string
   answer_quick:                    # 高速回答（オプション）
-    model: string                  # 例: gpt-6-astra
+    model: string                  # 例: gpt-6.3-astra
     reasoning_effort: string
     verbosity: string
 
@@ -83,7 +83,7 @@ openai:
 
 # マルチプロファイル既定値
 model_profiles:
-  answer: { model: gpt-6-astra, reasoning_effort: medium, verbosity: medium }
+  answer: { model: gpt-6.3-astra, reasoning_effort: medium, verbosity: medium }
 
 request: { timeout_ms: 300000, max_retries: 3 }
 
@@ -105,7 +105,7 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
 ```yaml
 model_profiles:
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
 ```
@@ -119,15 +119,15 @@ openai:
 # マルチプロファイル設定（v0.4.0+）
 model_profiles:
   answer_detailed:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: high
     verbosity: high
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
   answer_quick:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: low
     verbosity: low
 
@@ -152,14 +152,25 @@ server:
 
 ### 5.3 モデルと推論強度の選択
 
-- 既定モデルと同梱例は `gpt-6-astra`。推論強度・詳しさの既定値はいずれも `medium`。
-- 別モデルを使う場合は `model_profiles.*.model` または `MODEL_ANSWER` にモデルIDを指定する。優先順位は ENV > YAML > TS defaults。Responses API と `web_search` に対応するモデルを使用する。
-- Astra の推論強度は `low` / `medium` / `high` / `xhigh` / `max`。`none` は非対応。モデル未指定で `none` を独自設定している場合は、Astra への移行時に対応する値へ変更する。設定値の自動変換は行わない。
+既定モデルは `gpt-6.3-astra`。推論強度と詳しさの既定値はともに `medium`。ツールごとに別のモデルを使う場合は、YAML の `model_profiles.*.model` にモデルIDを指定する。`answer_detailed` と `answer_quick` は、それぞれのプロファイルを省略すると `answer` の設定を使う。
+
+#### 既存の設定から GPT-6.3 Astra に切り替える場合
+
+モデルの優先順位は ENV > YAML > TS defaults。モデルを指定していなければ、更新後の起動時に新しい既定モデルが適用される。明示したモデルは更新後も維持される。
+
+- 旧版の設定例をコピーした場合、切り替える各プロファイルの `model` を `gpt-6.3-astra` に変更する。推論強度と詳しさの `low` / `medium` / `high` はそのまま使える。
+- `MODEL_ANSWER` を設定している場合は、値を `gpt-6.3-astra` に変更するか、指定を解除して YAML または既定値を使う。`MODEL_ANSWER` が上書きするのは `model_profiles.answer.model` のみ。専用プロファイルで指定したモデルは変わらない。
+- 設定変更後は MCP サーバを再起動する。`--show-config` の `effective.model_profiles` で適用された設定を確認できる。
+
+#### モデルごとの対応範囲
+
+- Responses API と `web_search` に対応するモデルを使用する。
+- GPT-6.3 Astra の推論強度は `low` / `medium` / `high` / `xhigh` / `max`。`none` は非対応のため、独自に指定している場合は対応する値へ変更する。設定値の自動変換は行わない。
 - `text.verbosity` は `gpt-5` / `gpt-6`、`reasoning.effort` は `gpt-5` / `gpt-6` / `o3` / `o4` の接頭辞を持つモデルに送信する。それぞれ対象外のモデルには送信しない。モデルだけを `gpt-4.1` に指定した場合も推論用パラメーターを送信せず、追加の `null` 設定は不要。
 - 系列判定は本製品の機能適用規則。モデルごとの対応値・制約は公式資料で確認する。`reasoning.mode` は設定項目として公開していない。
 - MCP 応答の `model` は Responses API の `response.model` を返す。エイリアス指定時も実際に処理したモデルを確認できる。
 
-公式仕様: [GPT-6 Astra migration guidance](https://developers.openai.com/api/docs/guides/latest-model#update-api-and-model-parameters)、[GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra)、[GPT-4.1 migration guidance](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-4.1#migration-quickstart)
+公式仕様は [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)、[推論強度と詳しさの設定](https://developers.openai.com/api/docs/guides/deployment-checklist)、[Web 検索](https://developers.openai.com/api/docs/guides/tools-web-search)、[GPT-4.1 の移行ガイド](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-4.1#migration-quickstart)を参照。
 
 ---
 
@@ -219,7 +230,7 @@ YAML を読み込んだ場合、`sources.yaml` は `--config` で指定した YA
   },
   "effective": {
     "openai": { "api_key_env": "OPENAI_API_KEY", "base_url": "https://api.openai.com/v1" },
-    "model_profiles": { "answer": { "model": "gpt-6-astra", "reasoning_effort": "medium", "verbosity": "medium" } },
+    "model_profiles": { "answer": { "model": "gpt-6.3-astra", "reasoning_effort": "medium", "verbosity": "medium" } },
     "request": { "timeout_ms": 300000, "max_retries": 3 },
     
     "policy": { "max_citations": 3 },

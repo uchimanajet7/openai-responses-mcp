@@ -1,7 +1,7 @@
 
 # 検証手順（E2E）— openai-responses-mcp
 
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 このファイルはローカルでの再現・確認手順を示します。出力は **JSON を機械的に検査**できる形を優先し、`jq` での確認例も併記します。
 
@@ -29,16 +29,24 @@ node build/index.js --help
 
 ### 1-2 実効設定: 設定値の優先順位は ENV > YAML > TS defaults
 ```bash
-# 素の状態
+# YAML と環境変数でモデルを指定していない場合
 node build/index.js --show-config 2> effective.json; cat effective.json | jq '.version, .sources, .effective.model_profiles.answer.model'
 ```
-**期待**: `sources.ts_defaults=true` が含まれ、`effective.model_profiles.answer.model` が既定（`gpt-6-astra`）。
+`sources.ts_defaults` が `true` で、`effective.model_profiles.answer.model` が `gpt-6.3-astra` であることを確認する。異なる場合は `sources.yaml` が示すファイルと環境変数 `MODEL_ANSWER` を確認する。
+
+同梱例を確認する場合は、`MODEL_ANSWER`、`ANSWER_EFFORT`、`ANSWER_VERBOSITY` を指定せずに実行する。
+
+```bash
+node build/index.js --show-config --config ./config/config.yaml.example 2>&1 | jq '.effective.model_profiles'
+```
+
+3つのプロファイルすべてで `model` が `gpt-6.3-astra` になり、`reasoning_effort` と `verbosity` がともに `answer` で `medium`、`answer_detailed` で `high`、`answer_quick` で `low` になることを確認する。
 
 ### 1-3 モデル設定・送信回帰テスト（API 呼び出しなし）
 ```bash
 npm run test:models
 ```
-**期待**: `[test] model-support: OK`。Astra の既定値、全3ツールへのプロファイル適用、YAML / ENV によるモデル指定、推論強度・詳しさの送信と非対応モデルへの非送信、API実モデルIDの記録を検査する。設定の許可値と Astra の対応値は分けて扱う。HTTP 通信を置き換えた検証であり、実APIの成功を示すものではない。
+成功時は `[test] model-support: OK` と表示される。既定設定と同梱例で全3ツールが `gpt-6.3-astra` を要求すること、旧モデルを含む YAML / ENV の明示指定が維持されることを検査する。推論強度・詳しさの送信と非対応モデルへの非送信、API 実モデルIDの記録も確認する。設定の許可値と GPT-6.3 Astra の対応値は分けて扱う。HTTP 通信を置き換えているため、実APIでの動作は 7-1 で確認する。
 
 ### 1-4 依存更新後の検証（API 呼び出しなし）
 ```bash
@@ -153,7 +161,7 @@ OPENAI_API_TIMEOUT=10 npm run mcp:smoke | sed -n '1,120p'
 npm run mcp:answer -- "HTTP 404 の意味を説明してください"
 ```
 
-`[tools/call result]` の `content[0].text` 内で、`answer` に質問への回答、`model` に実際に使用したモデルが表示されることを確認する。モデル未指定なら Astra が使われる。YAML / ENV に明示したモデルがある場合は、その指定が優先される。
+`[tools/call result]` の `content[0].text` 内で、`answer` に質問への回答、`model` に実際に使用したモデルが表示されることを確認する。モデル未指定時は全3ツールが `gpt-6.3-astra` を要求する。YAML / ENV でモデルを明示している場合は、各ツールの実効設定と照合する。
 
 検索付き回答と他ツールの確認は、次の既存コマンドを使う。`YYYY-MM-DD` は実行日の Asia/Tokyo の日付に置き換える。
 

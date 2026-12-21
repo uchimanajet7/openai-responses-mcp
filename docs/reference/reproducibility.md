@@ -1,6 +1,6 @@
 
 # 再現性・再構築ガイド — `docs/reference/reproducibility.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 この文書は **openai-responses-mcp** の結果・挙動を**できる限り再現**するための運用規約と具体手順を定義します。  
 「npm 固定」「安定版のみ」の方針に準拠します。
@@ -141,7 +141,7 @@ CI とタグによる配布では `npm audit --package-lock-only --include=dev -
 ## 11. 既知の再現難ポイントとワークアラウンド
 - **ニュース系**: 記事の公開日時が ISO で取得できない場合がある。本文に**アクセス日**を併記してもらう（System Policy）。
 - **検索結果の順序**: `policy.max_citations` を 1 に絞って**最良 1 件**にすることで差異を小さくする。
-- **モデル更新**: 既定モデルは `gpt-6-astra`。既定値の更新とは独立してモデルを選ぶ場合は、YAML または `MODEL_ANSWER` にモデルIDを明示する。エイリアスを含め、モデルIDの指定だけでは回答内容の再現を保証しない。MCP 応答の `model`（API の `response.model`）も証跡として保存し、**DoD** に沿って回答と出典を確認する。
+- **モデル更新**: 既定モデルは `gpt-6.3-astra`。既定値の更新にかかわらず同じモデルを使う場合は、YAML で各プロファイルの `model` を明示する。`answer` のモデルは `MODEL_ANSWER` でも指定できる。エイリアスを含め、モデルIDの指定だけでは回答内容の再現を保証しない。MCP 応答の `model`（API の `response.model`）も証跡として保存し、**DoD** に沿って回答と出典を確認する。
 
 ---
 

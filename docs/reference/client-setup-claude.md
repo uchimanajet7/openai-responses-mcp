@@ -1,6 +1,6 @@
 
 # Claude Code 連携手順 — `docs/reference/client-setup-claude.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
 本ドキュメントは **openai-responses-mcp**（stdio）を Claude Code（CLI）に登録して利用するための、
 実務向けの完全手順です。**要約なし**。設定ファイル `~/.claude.json` を前提に、
@@ -34,19 +34,19 @@ Claude Code（CLI）は、ユーザー設定ファイル `~/.claude.json` の **
 > YAML（`~/.config/openai-responses-mcp/config.yaml`）で `model_profiles` を設定している場合、そちらが適用されます。
 
 ### 2.2 プロファイル設定（YAML）
-`~/.config/openai-responses-mcp/config.yaml` に以下のように記述します。
+3つのツールで GPT-6.3 Astra を使い、推論強度と詳しさを用途別に変える場合は、`~/.config/openai-responses-mcp/config.yaml` に以下のように記述します。
 ```yaml
 model_profiles:
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
   answer_detailed:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: high
     verbosity: high
   answer_quick:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: low
     verbosity: low
 ```

@@ -1,8 +1,8 @@
 
 # 正準仕様。Canonical Spec。 `docs/spec.md`
-最終更新: 2026-09-09 Asia/Tokyo
+最終更新: 2026-12-21 Asia/Tokyo
 
-バージョン: **v1.3.0**
+バージョン: **v1.4.0**
 
 本ドキュメントは **openai-responses-mcp** の仕様を説明します。  
 仕様・挙動は実装を正とします。実装と差異がある場合はドキュメント側を修正します。
@@ -86,9 +86,9 @@ Content-Length: 156
 ```
 **送信。成功時（本文は `answer` に格納）。**
 ```http
-Content-Length: 158
+Content-Length: 160
 
-{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"answer\":\"...\",\"used_search\":false,\"citations\":[],\"model\":\"gpt-6-astra\"}"}]}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"answer\":\"...\",\"used_search\":false,\"citations\":[],\"model\":\"gpt-6.3-astra\"}"}]}}
 ```
 
 ### 2.6 ping
@@ -123,7 +123,7 @@ Claude Code等のModel Context Protocol (MCP)クライアントは、ユーザ�
 ### 3.0.1 プロファイル設定の統一仕様
 マルチプロファイル設定は以下の統一ルールに従う：
 
-- **`answer`プロファイルは必須**：未定義の場合は answer ツールの`tools/call`でエラーとなる
+- **実効設定には `answer` プロファイルが必須**。YAML で省略するとサーバの既定値が適用される。設定の統合後も未定義の場合は `answer` の `tools/call` でエラーとなる。
 - **他プロファイルは`answer`で代替**：未設定時は`answer`の設定を使用
 - **従来設定は廃止**：`openai.model.default`等は使用しない
 
@@ -131,11 +131,11 @@ Claude Code等のModel Context Protocol (MCP)クライアントは、ユーザ�
 ```yaml
 model_profiles:
   answer:           # 必須プロファイル
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
   answer_detailed:  # オプション。省略時は answer で代替。
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: high
     verbosity: high
   # answer_quick は省略 → answer の設定で動作
@@ -145,7 +145,7 @@ model_profiles:
 ```yaml
 model_profiles:
   answer:  # 必須のみ設定
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
 # 全ツールがこの設定で動作
@@ -222,7 +222,7 @@ model_profiles:
       "published_at": "YYYY-MM-DD"
     }
   ],
-  "model": "actual model id returned by the API. Example: gpt-6-astra"
+  "model": "actual model id returned by the API. Example: gpt-6.3-astra"
 }
 ```
 - `model` は Responses API の `response.model` を返す。要求時にエイリアスを指定した場合も、実際に処理したモデルを記録する。API 応答に `model` が無い場合だけ、要求したモデルIDをフォールバックとして返す。
@@ -264,17 +264,17 @@ request: { timeout_ms: 300000, max_retries: 3 }
 
 model_profiles:
   answer:           # 必須・基準プロファイル
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
     
   answer_detailed:  # オプション・詳細分析用
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: high
     verbosity: high
     
   answer_quick:     # オプション・高速回答用
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: low
     verbosity: low
 
@@ -312,19 +312,20 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
 ```
 
 ### 5.6 モデルと機能適用範囲
-- TS 既定値は `gpt-6-astra` / `medium` / `medium` とする。モデル未指定時に Astra を使用し、公式の移行手順に従って推論強度 `medium` を適用する。
-- 同梱の設定例は全プロファイルで `gpt-6-astra` を使用する。推論強度 / 詳しさは `answer` が `medium` / `medium`、`answer_detailed` が `high` / `high`、`answer_quick` が `low` / `low`。TS defaults は `answer` のみを定義し、他プロファイルが未定義なら `answer` の設定を使用する。
-- モデルは YAML の `model_profiles.*.model` または ENV の `MODEL_ANSWER` で指定できる。指定されたモデルを使用し、既定モデルへ置き換えない。優先順位は ENV > YAML > TS defaults。
+- TS defaults は `answer` のみを定義する。既定モデルは `gpt-6.3-astra`、推論強度と詳しさはともに `medium` とする。`answer_detailed` と `answer_quick` は、専用プロファイルが未定義なら `answer` の設定を使用する。
+- 同梱の設定例は全プロファイルで `gpt-6.3-astra` を使用する。推論強度と詳しさはどちらも `answer` が `medium`、`answer_detailed` が `high`、`answer_quick` が `low` とする。
+- モデルの優先順位は ENV > YAML > TS defaults。YAML の `model_profiles.*.model` で指定したモデルは既定モデルの更新後も維持する。`MODEL_ANSWER` は `model_profiles.answer.model` のみを上書きし、専用プロファイルの指定には影響しない。
 - `verbosity` はモデルIDの接頭辞が `gpt-5` / `gpt-6` の場合に `text.verbosity` として送信する。それ以外のモデルには送信しない。
 - `reasoning_effort` はモデルIDの接頭辞が `gpt-5` / `gpt-6` / `o3` / `o4` の場合に `reasoning.effort` として送信する。それ以外のモデルには送信しない。モデルだけを `gpt-4.1` に指定した場合も、推論用パラメーターは送信せず、追加の `null` 設定を要求しない。
-- `reasoning_effort` の設定可能値は `none` / `low` / `medium` / `high` / `xhigh` / `max`。Astra が対応する値は `low` / `medium` / `high` / `xhigh` / `max` で、`none` は非対応。モデル未指定で `none` を設定している場合は、Astra への移行時に対応する値へ変更する必要がある。値を自動変換せず、送信する値が指定モデルで利用可能かは Responses API 側で検証される。
+- `reasoning_effort` の設定可能値は `none` / `low` / `medium` / `high` / `xhigh` / `max`。GPT-6.3 Astra はこのうち `none` に対応しない。`none` を設定している場合は、GPT-6.3 Astra を使うプロファイルで対応する値を指定する。サーバは値を自動変換せず、Responses API がモデルごとの対応を検証する。
 - 系列判定は機能を適用するための本製品の規則であり、将来の同系列モデルの機能を保証するものではない。新しい既定モデルの採用時には公式仕様と送信項目を照合する。
 - 利用するモデルは Responses API と `web_search` に対応している必要がある。`reasoning.mode` は設定項目として公開しない。
 
-根拠となる公式仕様:
-- [GPT-6 Astra migration guidance](https://developers.openai.com/api/docs/guides/latest-model#update-api-and-model-parameters)
-- [GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra)
-- [GPT-5.6 text.verbosity](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.6#set-response-length-and-style) — Astra が既存の GPT-5.6 API 機能に対応することは上記の Astra ガイドを参照。
+#### 根拠となる公式仕様
+- [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- [GPT-6.3 の利用ガイド](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra)
+- [推論強度と詳しさの設定](https://developers.openai.com/api/docs/guides/deployment-checklist)
+- [Web 検索と情報源の取得](https://developers.openai.com/api/docs/guides/tools-web-search)
 - [GPT-4.1 migration guidance](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-4.1#migration-quickstart)
 
 ---
@@ -334,7 +335,7 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
 2. **プロファイル決定**：選択されたツール名に対応する`model_profiles`設定を取得する。未定義なら`answer`の設定を使う。
 3. **入力検証**: 入力は上流で検証する前提とし、サーバ側では追加の検証を行わない。
 4. **Responses 呼び出し。試行。**：
-   - `model`: プロファイルの`model`値。既定値は `gpt-6-astra`。
+   - `model`: プロファイルの`model`値。既定値は `gpt-6.3-astra`。
    - `instructions`: System Policy。4章に従い `src/policy/system-policy.ts` の `SYSTEM_POLICY` を用いる。
 - `input`: ユーザ `query` に `recency_days` と `max_results` のヒントを常に付与する。`domains` は入力で指定がある場合はそれを使用する。指定が無い場合は設定の `search.defaults.domains` を使用する。`search.defaults.domains` が空配列の場合は付与しない。
    - `tools`: `[{"type":"web_search"}]`。web_search は常時許可する。
@@ -431,7 +432,7 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
 ---
 
 ## 10. 完了の定義。DoD。
-- モデル回帰テストで、Astra の既定値、全3ツールへのプロファイル適用、YAML / ENV のモデル指定、推論強度・詳しさの送信と非対応モデルへの非送信、API 実モデルIDの記録を検証する。設定の許可値と Astra の対応値は分けて検証し、API 通信なしの検証を実APIでの対応確認とは扱わない。
+- モデル回帰テストで、全3ツールが既定設定と同梱例の両方で `gpt-6.3-astra` を使用し、各設定に従って推論強度と詳しさを送信することを確認する。YAML / ENV で明示したモデルの維持、非対応モデルへのパラメーターの非送信、API 実モデルIDの記録も検証する。設定の許可値と GPT-6.3 Astra の対応値は分けて検証し、API 通信なしの検証を実APIでの対応確認とは扱わない。
 - 「HTTP 404 の意味」は `answer` の JSON で `used_search=false`、`citations=[]` で返る。
 - 「本日 YYYY-MM-DD の東京の天気」は `answer` の JSON で `used_search=true`、`citations.length>=1`、`answer`（本文）に **情報源 + ISO 日付** を併記。情報源は URL またはソース識別子。
 - `npm run mcp:smoke` が 3 応答を返す。`initialize`。`tools/list`。`tools/call`。`answer`。
@@ -487,7 +488,7 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
 ```json
 {
   "name": "openai-responses-mcp",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Lightweight MCP server (Responses API core). OpenAI integration + web_search.",
   "type": "module",
   "bin": { "openai-responses-mcp": "build/index.js" },
@@ -535,7 +536,7 @@ server: { debug: false, debug_file: null, show_config_on_start: false }
   "answer": "2025-08-09（JST）の東京都の天気は……（略）。\n\nSources:\n- oai-weather (2025-08-09)\n- https://www.jma.go.jp/... (2025-08-09)",
   "used_search": true,
   "citations": [{"url":"oai-weather","title":"api","published_at":"2025-08-09"},{"url":"https://www.jma.go.jp/...","title":"気象庁｜天気予報","published_at":"2025-08-09"}],
-  "model": "gpt-6-astra"
+  "model": "gpt-6.3-astra"
 }
 ```
 

@@ -37,7 +37,7 @@ export const defaults: Config = {
   },
   model_profiles: {
     answer: {
-      model: "gpt-6-astra",
+      model: "gpt-6.3-astra",
       reasoning_effort: "medium",
       verbosity: "medium"
     }

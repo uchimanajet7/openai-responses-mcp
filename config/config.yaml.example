@@ -19,30 +19,30 @@ request:
 
 # マルチプロファイル設定
 # 用途に応じて3つのツールプロファイルを提供
-# Astra の reasoning_effort: low | medium | high | xhigh | max（none は非対応）
+# GPT-6.3 Astra で指定できる reasoning_effort は low | medium | high | xhigh | max（none は非対応）
 model_profiles:
-  # 必須・基準プロファイル。未定義の場合は起動後のtools/callでエラーとなる
+  # 基準プロファイル。YAML で省略した場合はサーバの既定値を使用
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
 
   # オプション・詳細分析用（未設定時はanswerで代替）
   answer_detailed:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: high
     verbosity: high
 
   # オプション・高速回答用（未設定時はanswerで代替）
   answer_quick:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: low
     verbosity: low
 
 # 最小設定例：answerのみ設定して全ツールを同じ設定で使用
 # model_profiles:
 #   answer:
-#     model: gpt-6-astra
+#     model: gpt-6.3-astra
 #     reasoning_effort: medium
 #     verbosity: medium
 # # answer_detailed, answer_quick は省略 → answer の設定で動作

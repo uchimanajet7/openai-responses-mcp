@@ -122,7 +122,7 @@ npx openai-responses-mcp@latest --stdio
 ```yaml
 model_profiles:
   answer:
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     reasoning_effort: medium
     verbosity: medium
 
@@ -130,9 +130,9 @@ request:
   timeout_ms: 300000
   max_retries: 3
 ```
-既定値は `gpt-6-astra`、推論強度・詳しさともに `medium` です。`config/config.yaml.example` には、Astra の推論強度と詳しさを用途別に分けた完全例があります。別モデルは YAML または `MODEL_ANSWER` で指定できます。Astra の対応値と移行時の注意点は [設定リファレンス](docs/reference/config-reference.md#53-モデルと推論強度の選択) を参照してください。
+既定では3つのツールすべてが `gpt-6.3-astra` を使い、推論強度と詳しさはともに `medium` です。[同梱の設定例](config/config.yaml.example) では、`answer_detailed` は両方を `high`、`answer_quick` は両方を `low` に設定しています。
 
-サンプル: `config/config.yaml.example`
+**既存の設定を使う場合**、YAML や `MODEL_ANSWER` に指定したモデルは更新後も変わりません。旧版の設定例をコピーしている場合は、切り替える各プロファイルの `model` を `gpt-6.3-astra` に変更してください。`MODEL_ANSWER` の適用範囲と推論強度の対応値は[設定リファレンス](docs/reference/config-reference.md#53-モデルと推論強度の選択)を参照してください。
 
 外部 policy を使う場合は次のように設定します。
 
